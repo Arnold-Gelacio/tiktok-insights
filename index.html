@@ -1,0 +1,1242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Video Analytics – TikTok Studio</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-font-smoothing: antialiased; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: #f2f2f2;
+    color: #111;
+    min-height: 100vh;
+    max-width: 430px;
+    margin: 0 auto;
+  }
+  .nav-bar {
+    background: #f2f2f2;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 16px 10px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .nav-bar .back { font-size: 22px; color: #111; text-decoration: none; cursor: pointer; }
+  .nav-bar .title { font-size: 17px; font-weight: 700; }
+  .tiktok-studio-btn {
+    background: #fff;
+    border: 1px solid #ddd;
+    border-radius: 20px;
+    padding: 6px 13px;
+    font-size: 13px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    color: #111;
+    cursor: pointer;
+  }
+
+  /* THUMBNAIL */
+  .thumb-section {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 10px 0 6px;
+    background: #f2f2f2;
+  }
+  .thumb-wrap {
+    position: relative;
+    width: 120px;
+    height: 160px;
+    border-radius: 8px;
+    overflow: hidden;
+    background: #1a1a2e;
+    cursor: pointer;
+  }
+  .thumb-wrap:hover .thumb-overlay { opacity: 1; }
+  .thumb-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(0,0,0,0.45);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    opacity: 0;
+    transition: opacity 0.2s;
+    z-index: 3;
+    border-radius: 8px;
+  }
+  .thumb-overlay span { color: #fff; font-size: 11px; font-weight: 600; }
+  .thumb-img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .thumb-img-placeholder {
+    width: 100%; height: 100%;
+    background: linear-gradient(160deg, #1a0533 0%, #2d1b69 40%, #4b1a7a 70%, #1a0533 100%);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; color: rgba(255,255,255,0.7);
+    text-align: center; padding: 10px; line-height: 1.5;
+  }
+  .thumb-duration {
+    position: absolute; bottom: 8px; left: 0; right: 0;
+    text-align: center; color: #fff; font-size: 13px; font-weight: 600;
+    z-index: 2; text-shadow: 0 1px 3px rgba(0,0,0,0.7);
+  }
+  #thumb-file-input { display: none; }
+  .posted-date { margin-top: 8px; font-size: 13px; color: #555; }
+
+  /* STATS ROW */
+  .stats-row {
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+    padding: 10px 10px 8px;
+    background: #f2f2f2;
+  }
+  .stat-item {
+    display: flex; flex-direction: column; align-items: center;
+    gap: 3px; flex: 1;
+    border-right: 1px solid #ddd;
+  }
+  .stat-item:last-child { border-right: none; }
+  .stat-num {
+    font-size: 14px; font-weight: 600; color: #111;
+    cursor: pointer; border-radius: 4px; padding: 1px 3px;
+    transition: background 0.15s; min-width: 28px; text-align: center;
+  }
+  .stat-num:focus { background: #e0efff; outline: none; }
+
+  /* TABS */
+  .tabs {
+    display: flex;
+    background: #f2f2f2;
+    border-bottom: 1px solid #e0e0e0;
+    overflow-x: auto;
+    scrollbar-width: none;
+    position: sticky;
+    top: 52px;
+    z-index: 99;
+  }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tab {
+    flex-shrink: 0; padding: 10px 16px;
+    font-size: 14px; color: #999; font-weight: 500;
+    cursor: pointer; white-space: nowrap; transition: color 0.15s;
+  }
+  .tab.active { color: #111; font-weight: 700; border-bottom: 2px solid #111; }
+
+  /* TAB PANELS */
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  /* CONTENT */
+  .content { background: #f2f2f2; padding-bottom: 40px; }
+
+  /* CARDS */
+  .card {
+    background: #fff; border-radius: 12px;
+    margin: 10px 12px; padding: 18px 16px;
+  }
+  .card-title {
+    font-size: 15px; font-weight: 700; margin-bottom: 10px;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .info-icon {
+    width: 16px; height: 16px;
+    border: 1.5px solid #888; border-radius: 50%;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 10px; color: #888; font-style: normal; font-weight: 700;
+    flex-shrink: 0; cursor: default;
+  }
+
+  /* KEY METRICS GRID */
+  .metrics-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 4px;
+  }
+  .metric-box {
+    border: 1px solid #e0e0e0; border-radius: 10px; padding: 12px 14px;
+  }
+  .metric-box.selected { border: 2px solid #1a7ef7; background: #f0f7ff; }
+  .metric-label { font-size: 13px; color: #555; margin-bottom: 6px; }
+  .metric-value {
+    font-size: 22px; font-weight: 800; font-style: italic;
+    color: #111; cursor: pointer; border-radius: 4px;
+    padding: 0 2px; outline: none;
+    display: inline-block; min-width: 30px;
+  }
+  .metric-value:focus { background: #e0efff; }
+  .metric-sub {
+    font-size: 12px; color: #888; margin-top: 3px;
+    cursor: pointer; outline: none;
+    display: inline-block; min-width: 20px;
+  }
+  .metric-sub:focus { background: #e0efff; border-radius: 3px; }
+
+  /* VIEWS CHART */
+  .views-chart-wrap { margin-top: 12px; }
+  .views-chart-labels {
+    display: flex; justify-content: space-between;
+    font-size: 12px; color: #aaa; margin-top: 6px; padding: 0 2px;
+  }
+
+  /* RETENTION */
+  .retention-summary { font-size: 14px; font-weight: 700; margin-bottom: 6px; }
+  .retention-sub { font-size: 13px; color: #666; margin-bottom: 14px; line-height: 1.5; }
+  .retention-summary span, .retention-sub span {
+    cursor: pointer; border-radius: 3px;
+  }
+  .retention-summary span:focus, .retention-sub span:focus { background: #e0efff; outline: none; }
+
+  /* VIDEO PREVIEW */
+  .video-preview-wrap {
+    border-radius: 14px; overflow: hidden;
+    position: relative; cursor: pointer;
+    background: #111; margin-bottom: 14px;
+    width: 52%; aspect-ratio: 9/16;
+    margin-left: auto; margin-right: auto;
+  }
+  .video-preview-img { width: 100%; display: block; }
+  .video-preview-thumb {
+    width: 100%; height: 100%; object-fit: cover; display: block;
+  }
+  .video-preview-placeholder {
+    width: 100%; height: 100%;
+    background: linear-gradient(160deg, #1a0533 0%, #2d1b69 40%, #4b1a7a 70%);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px; color: rgba(255,255,255,0.5);
+  }
+  .video-play-btn {
+    position: absolute; top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    width: 44px; height: 44px;
+    background: rgba(255,255,255,0.92);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .video-overlay-text {
+    position: absolute; top: 12px; left: 0; right: 0;
+    text-align: center; padding: 0 16px;
+  }
+  .video-overlay-text p {
+    color: #fff; font-size: 14px; font-weight: 600;
+    text-shadow: 0 1px 4px rgba(0,0,0,0.6); line-height: 1.5;
+    cursor: pointer; outline: none;
+  }
+  .video-overlay-text p:focus { background: rgba(255,255,255,0.15); border-radius: 4px; }
+  .video-change-btn {
+    position: absolute; bottom: 8px; right: 8px;
+    background: rgba(0,0,0,0.55); color: #fff;
+    font-size: 11px; font-weight: 600; padding: 4px 8px;
+    border-radius: 12px; cursor: pointer;
+  }
+
+  /* RETENTION CURVE */
+  .retention-curve-wrap { position: relative; }
+  .curve-labels {
+    display: flex; justify-content: space-between;
+    font-size: 11px; color: #aaa; margin-top: 4px;
+  }
+  .curve-pct-labels {
+    position: absolute; right: 0; top: 0; bottom: 0;
+    display: flex; flex-direction: column; justify-content: space-between;
+    font-size: 10px; color: #aaa; padding: 2px 0;
+  }
+
+  /* TRAFFIC SOURCES */
+  .traffic-row { margin-bottom: 14px; }
+  .traffic-row:last-child { margin-bottom: 0; }
+  .traffic-label-row {
+    display: flex; justify-content: space-between;
+    margin-bottom: 5px; font-size: 14px;
+  }
+  .traffic-name { font-weight: 500; cursor: pointer; outline: none; border-radius: 3px; }
+  .traffic-name:focus { background: #e0efff; }
+  .bar-track { height: 8px; border-radius: 4px; background: #e0e0e0; overflow: hidden; }
+  .bar-fill-blue {
+    height: 100%; border-radius: 4px; background: #1a7ef7;
+    transition: width 0.4s cubic-bezier(.4,0,.2,1);
+  }
+  .bar-pct {
+    font-weight: 600; cursor: pointer; border-radius: 3px;
+    padding: 1px 3px; transition: background 0.15s; outline: none;
+  }
+  .bar-pct:focus { background: #e0efff; }
+
+  /* SEARCH QUERIES */
+  .search-row { margin-bottom: 14px; }
+  .search-row:last-child { margin-bottom: 0; }
+
+  /* WANT MORE TRAFFIC */
+  .promo-card {
+    background: #fff; border-radius: 12px; margin: 10px 12px;
+    padding: 16px; display: flex; align-items: center;
+    justify-content: space-between; cursor: pointer;
+  }
+  .promo-card-title { font-size: 15px; font-weight: 700; }
+  .promo-card-sub { font-size: 13px; color: #777; margin-top: 2px; }
+
+  /* ENGAGEMENT LIKES GRAPH */
+  .engagement-meta { font-size: 13px; color: #666; margin-bottom: 14px; line-height: 1.5; }
+  .engagement-meta span { cursor: pointer; outline: none; border-radius: 3px; }
+  .engagement-meta span:focus { background: #e0efff; }
+
+  /* BIG NUMBER */
+  .big-number {
+    font-size: 34px; font-weight: 800; font-style: italic;
+    margin: 4px 0; cursor: pointer;
+    display: inline-block; border-radius: 4px; padding: 0 4px;
+    transition: background 0.15s; outline: none;
+  }
+  .big-number:focus { background: #f0f0f0; }
+  .delta {
+    display: flex; align-items: center; gap: 6px;
+    font-size: 13px; color: #555; flex-wrap: wrap;
+  }
+  .arrow-up {
+    background: #1a7ef7; border-radius: 50%;
+    width: 18px; height: 18px;
+    display: flex; align-items: center; justify-content: center;
+    color: #fff; font-size: 11px; flex-shrink: 0;
+  }
+  .delta .plus { color: #1a7ef7; font-weight: 700; font-size: 14px; cursor: pointer; outline: none; }
+  .delta .plus:focus { background: #e0efff; border-radius: 3px; }
+
+  /* BAR SECTION */
+  .bar-section { margin-top: 6px; }
+  .bar-row { margin-bottom: 14px; }
+  .bar-labels { display: flex; justify-content: space-between; margin-bottom: 5px; font-size: 14px; font-weight: 600; }
+  .pct-editable {
+    cursor: pointer; border-radius: 3px; padding: 1px 3px;
+    transition: background 0.15s; outline: none;
+  }
+  .pct-editable:focus { background: #e0efff; }
+  .bar-fill-light {
+    height: 100%; border-radius: 4px; background: #a8d0f7; transition: width 0.4s;
+  }
+  .bar-sub { display: flex; justify-content: space-between; margin-top: 4px; font-size: 13px; color: #555; }
+
+  /* GENDER DONUT */
+  .donut-wrap { display: flex; justify-content: center; margin: 10px 0 16px; position: relative; }
+  .donut-svg { width: 170px; height: 90px; }
+  .gender-list { margin-top: 4px; }
+  .gender-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 11px 0; border-bottom: 1px solid #f0f0f0; font-size: 15px;
+  }
+  .gender-row:last-child { border-bottom: none; }
+  .gender-left { display: flex; align-items: center; gap: 10px; }
+  .dot { width: 11px; height: 11px; border-radius: 50%; flex-shrink: 0; }
+  .dot-dark { background: #1a7ef7; }
+  .dot-light { background: #a8d0f7; }
+  .dot-lighter { background: #d4eafc; }
+  .gender-pct {
+    font-weight: 600; color: #111;
+    display: flex; align-items: center; gap: 3px;
+    cursor: pointer; border-radius: 3px; padding: 1px 4px;
+    transition: background 0.15s; outline: none;
+  }
+  .gender-pct:focus { background: #e0efff; }
+  .chevron { color: #aaa; font-size: 13px; }
+
+  /* AGE / LOCATION BARS */
+  .age-row, .loc-row { margin-bottom: 13px; }
+  .age-row:last-child, .loc-row:last-child { margin-bottom: 0; }
+  .age-label-row, .loc-label-row {
+    display: flex; justify-content: space-between;
+    margin-bottom: 5px; font-size: 14px;
+  }
+  /* Editable country name */
+  .loc-name {
+    cursor: pointer; outline: none; border-radius: 3px;
+    padding: 0 2px; transition: background 0.15s;
+  }
+  .loc-name:focus { background: #fff3cd; }
+
+  /* ADD/REMOVE location button */
+  .loc-actions {
+    display: flex; align-items: center; gap: 8px; margin-top: 12px;
+  }
+  .loc-add-btn, .loc-remove-btn {
+    font-size: 12px; font-weight: 600; padding: 4px 10px;
+    border-radius: 8px; border: none; cursor: pointer;
+    transition: background 0.15s;
+  }
+  .loc-add-btn { background: #e0efff; color: #1a7ef7; }
+  .loc-add-btn:hover { background: #c8dffc; }
+  .loc-remove-btn { background: #ffeaea; color: #e74c3c; }
+  .loc-remove-btn:hover { background: #ffd0d0; }
+
+  /* TOAST */
+  .toast {
+    position: fixed; bottom: 24px; left: 50%;
+    transform: translateX(-50%) translateY(80px);
+    background: #111; color: #fff; font-size: 13px; font-weight: 500;
+    padding: 10px 20px; border-radius: 30px;
+    opacity: 0; transition: transform 0.3s, opacity 0.3s;
+    z-index: 9999; white-space: nowrap;
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+
+  /* CUSTOMIZE BTN */
+  .customize-btn {
+    display: flex; align-items: center; gap: 5px;
+    font-size: 12px; color: #1a7ef7; font-weight: 600;
+    cursor: pointer; margin-left: auto; padding: 2px 6px;
+    border-radius: 6px; border: 1px solid #c8dffc;
+    background: #f0f7ff; transition: background 0.15s;
+  }
+  .customize-btn:hover { background: #dceeff; }
+
+  [contenteditable] { outline: none; }
+
+  /* EDITABLE GRAPH STYLES */
+  .graph-edit-hint {
+    font-size: 11px; color: #1a7ef7; text-align: right;
+    margin-bottom: 4px; opacity: 0.8;
+  }
+  .chart-point {
+    cursor: grab; transition: r 0.15s;
+  }
+  .chart-point:hover { r: 4; }
+  .chart-point:active { cursor: grabbing; }
+  .chart-point-label {
+    font-size: 9px; fill: #1a7ef7; font-weight: 600;
+    pointer-events: none; user-select: none;
+  }
+  .graph-svg { user-select: none; touch-action: none; }
+</style>
+</head>
+<body>
+
+<input type="file" id="thumb-file-input" accept="image/*">
+
+<!-- NAV BAR -->
+<div class="nav-bar">
+  <span class="back">←</span>
+  <span style="font-size:17px;font-weight:700;">Video analytics</span>
+  <div class="tiktok-studio-btn"><span>✦</span> TikTok Studio</div>
+</div>
+
+<!-- THUMBNAIL -->
+<div class="thumb-section">
+  <div class="thumb-wrap" id="thumbWrap" onclick="document.getElementById('thumb-file-input').click()">
+    <div id="thumbContent" class="thumb-img-placeholder">Tap to add thumbnail</div>
+    <div class="thumb-overlay">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21,15 16,10 5,21"/></svg>
+      <span>Change image</span>
+    </div>
+    <div class="thumb-duration" id="thumbDuration" contenteditable="true" spellcheck="false" onclick="event.stopPropagation()"></div>
+  </div>
+  <div class="posted-date" id="postedDate" contenteditable="true" spellcheck="false">Posted on May 29, 2026, 2:03 PM</div>
+</div>
+
+<!-- STATS ROW -->
+<div class="stats-row">
+  <div class="stat-item">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#bbb" stroke-width="2"><polygon points="5,3 19,12 5,21"/></svg>
+    <span class="stat-num" contenteditable="true" spellcheck="false">390</span>
+  </div>
+  <div class="stat-item">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#bbb" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/></svg>
+    <span class="stat-num" contenteditable="true" spellcheck="false">21</span>
+  </div>
+  <div class="stat-item">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#bbb" stroke-width="2"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
+    <span class="stat-num" contenteditable="true" spellcheck="false">0</span>
+  </div>
+  <div class="stat-item">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#bbb" stroke-width="2"><polyline points="15,17 20,12 15,7"/><path d="M4 18v-2a4 4 0 014-4h12"/></svg>
+    <span class="stat-num" contenteditable="true" spellcheck="false">3</span>
+  </div>
+  <div class="stat-item">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#bbb" stroke-width="2"><path d="M19 21l-7-5-7 5V5a2 2 0 012-2h10a2 2 0 012 2z"/></svg>
+    <span class="stat-num" contenteditable="true" spellcheck="false">2</span>
+  </div>
+</div>
+
+<!-- TABS -->
+<div class="tabs">
+  <div class="tab" data-tab="inspiration">Inspiration</div>
+  <div class="tab active" data-tab="overview">Overview</div>
+  <div class="tab" data-tab="viewers">Viewers</div>
+  <div class="tab" data-tab="engagement">Engagement</div>
+</div>
+
+<!-- CONTENT -->
+<div class="content">
+
+<!-- ════════════════ INSPIRATION TAB ════════════════ -->
+<div class="tab-panel" id="tab-inspiration">
+  <div class="card" style="text-align:center;padding:40px 20px;color:#999;">
+    <div style="font-size:32px;margin-bottom:10px;">✨</div>
+    <div style="font-size:15px;font-weight:600;color:#555;">Inspiration coming soon</div>
+    <div style="font-size:13px;margin-top:6px;">Check back to see trending content ideas.</div>
+  </div>
+</div>
+
+<!-- ════════════════ OVERVIEW TAB ════════════════ -->
+<div class="tab-panel active" id="tab-overview">
+
+  <!-- Key Metrics -->
+  <div class="card">
+    <div class="card-title">Key metrics <span class="info-icon">i</span></div>
+    <div style="font-size:12px;color:#aaa;margin-bottom:10px;">Updated in real time.</div>
+    <div class="metrics-grid">
+      <div class="metric-box selected">
+        <div class="metric-label">Video views</div>
+        <div class="metric-value" contenteditable="true" spellcheck="false">390</div>
+      </div>
+      <div class="metric-box">
+        <div class="metric-label">Total play time</div>
+        <div class="metric-value" contenteditable="true" spellcheck="false" style="font-size:18px;">0h:43m:45s</div>
+      </div>
+      <div class="metric-box">
+        <div class="metric-label">Average watch time</div>
+        <div class="metric-value" contenteditable="true" spellcheck="false">6.5s</div>
+      </div>
+      <div class="metric-box">
+        <div class="metric-label">Watched full video</div>
+        <div class="metric-value" contenteditable="true" spellcheck="false">2.23%</div>
+      </div>
+      <div class="metric-box">
+        <div class="metric-label">New followers</div>
+        <div class="metric-value" contenteditable="true" spellcheck="false">1</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Views Over Time Chart -->
+  <div class="card">
+    <div class="card-title">Views over time</div>
+    <div class="graph-edit-hint"></div>
+    <div class="views-chart-wrap">
+      <svg id="viewsChartSvg" class="graph-svg" viewBox="0 0 340 100" width="100%" style="display:block;">
+        <defs>
+          <linearGradient id="chartGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#1a7ef7" stop-opacity="0.35"/>
+            <stop offset="100%" stop-color="#1a7ef7" stop-opacity="0"/>
+          </linearGradient>
+        </defs>
+        <!-- Y gridlines -->
+        <line x1="0" y1="10" x2="340" y2="10" stroke="#eee" stroke-width="1" stroke-dasharray="4,3"/>
+        <line x1="0" y1="40" x2="340" y2="40" stroke="#eee" stroke-width="1" stroke-dasharray="4,3"/>
+        <line x1="0" y1="70" x2="340" y2="70" stroke="#eee" stroke-width="1" stroke-dasharray="4,3"/>
+        <!-- Area fill -->
+        <path id="viewsArea" fill="url(#chartGrad)"/>
+        <!-- Line -->
+        <path id="viewsLine" fill="none" stroke="#1a7ef7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        <!-- Draggable points (invisible, large hit area) -->
+        <circle class="chart-point" id="vp0" cx="0"   cy="15" r="10" fill="transparent" stroke="none" data-chart="views" data-idx="0"/>
+        <circle class="chart-point" id="vp1" cx="70"  cy="80" r="10" fill="transparent" stroke="none" data-chart="views" data-idx="1"/>
+        <circle class="chart-point" id="vp2" cx="150" cy="88" r="10" fill="transparent" stroke="none" data-chart="views" data-idx="2"/>
+        <circle class="chart-point" id="vp3" cx="230" cy="90" r="10" fill="transparent" stroke="none" data-chart="views" data-idx="3"/>
+        <circle class="chart-point" id="vp4" cx="310" cy="88" r="10" fill="transparent" stroke="none" data-chart="views" data-idx="4"/>
+        <circle class="chart-point" id="vp5" cx="340" cy="87" r="10" fill="transparent" stroke="none" data-chart="views" data-idx="5"/>
+        <!-- Single visible dot -->
+        <circle id="vp0_dot" cx="0" cy="15" r="3" fill="#fff" stroke="#1a7ef7" stroke-width="2" pointer-events="none"/>
+        <!-- Y labels (editable) -->
+        <text id="viewsYLabel0" x="334" y="13" font-size="9" fill="#aaa" text-anchor="end">447</text>
+        <text id="viewsYLabel1" x="334" y="43" font-size="9" fill="#aaa" text-anchor="end">298</text>
+        <text id="viewsYLabel2" x="334" y="73" font-size="9" fill="#aaa" text-anchor="end">149</text>
+      </svg>
+      <div class="views-chart-labels">
+        <span contenteditable="true" spellcheck="false">May 29</span>
+        <span contenteditable="true" spellcheck="false">Jun 1</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Retention Rate -->
+  <div class="card">
+    <div class="card-title">Retention rate <span class="info-icon">i</span></div>
+    <div class="retention-summary">
+      On average, viewers watched <span contenteditable="true" spellcheck="false">22%</span> of your video.
+    </div>
+    <div class="retention-sub">
+      Most viewers stopped watching at <span contenteditable="true" spellcheck="false">0:01</span>. Check out the moment in your video where most viewers lost interest.
+    </div>
+    <!-- Video preview with shared thumbnail -->
+    <div class="video-preview-wrap" onclick="document.getElementById('thumb-file-input').click()">
+      <div id="engagementThumbDisplay">
+        <div class="video-preview-placeholder" id="engPreviewPlaceholder">Tap to set thumbnail</div>
+      </div>
+      <div class="video-overlay-text">
+        <p contenteditable="true" spellcheck="false" onclick="event.stopPropagation()"></p>
+      </div>
+      <div class="video-play-btn">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="#111"><polygon points="5,3 19,12 5,21"/></svg>
+      </div>
+      <div class="video-change-btn" onclick="event.stopPropagation();document.getElementById('thumb-file-input').click()"></div>
+    </div>
+    <!-- Retention Curve -->
+    <div class="retention-curve-wrap">
+      <div class="graph-edit-hint"></div>
+      <svg class="graph-svg" viewBox="0 0 300 70" width="100%" style="display:block;">
+        <defs>
+          <linearGradient id="retGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#1a7ef7" stop-opacity="0.3"/>
+            <stop offset="100%" stop-color="#1a7ef7" stop-opacity="0"/>
+          </linearGradient>
+        </defs>
+        <line x1="0" y1="10" x2="270" y2="10" stroke="#eee" stroke-width="1" stroke-dasharray="3,3"/>
+        <line x1="0" y1="36" x2="270" y2="36" stroke="#eee" stroke-width="1" stroke-dasharray="3,3"/>
+        <line x1="0" y1="62" x2="270" y2="62" stroke="#eee" stroke-width="1" stroke-dasharray="3,3"/>
+        <path id="retArea" fill="url(#retGrad)"/>
+        <path id="retLine" fill="none" stroke="#1a7ef7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        <!-- Draggable points (invisible, large hit area) -->
+        <circle class="chart-point" id="rp0" cx="8"   cy="12" r="10" fill="transparent" stroke="none" data-chart="ret" data-idx="0"/>
+        <circle class="chart-point" id="rp1" cx="60"  cy="22" r="10" fill="transparent" stroke="none" data-chart="ret" data-idx="1"/>
+        <circle class="chart-point" id="rp2" cx="110" cy="38" r="10" fill="transparent" stroke="none" data-chart="ret" data-idx="2"/>
+        <circle class="chart-point" id="rp3" cx="170" cy="54" r="10" fill="transparent" stroke="none" data-chart="ret" data-idx="3"/>
+        <circle class="chart-point" id="rp4" cx="270" cy="64" r="10" fill="transparent" stroke="none" data-chart="ret" data-idx="4"/>
+        <!-- Single visible dot -->
+        <circle id="rp0_dot" cx="8" cy="12" r="3" fill="#fff" stroke="#1a7ef7" stroke-width="2" pointer-events="none"/>
+        <text x="276" y="13" font-size="8" fill="#aaa">100%</text>
+        <text x="276" y="39" font-size="8" fill="#aaa">50%</text>
+      </svg>
+      <div style="display:flex;justify-content:space-between;font-size:11px;color:#aaa;margin-top:2px;padding:0 8px;">
+        <span contenteditable="true" spellcheck="false">00:01 (81%)</span>
+        <span contenteditable="true" spellcheck="false">00:29</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Traffic Sources -->
+  <div class="card">
+    <div class="card-title">Traffic sources <span class="info-icon">i</span></div>
+    <div id="trafficBars">
+      <div class="traffic-row">
+        <div class="traffic-label-row">
+          <span class="traffic-name" contenteditable="true" spellcheck="false">For You</span>
+          <span class="bar-pct" data-bar="tfFY" contenteditable="true" spellcheck="false">92.0%</span>
+        </div>
+        <div class="bar-track"><div class="bar-fill-blue" id="tfFY" style="width:92%"></div></div>
+      </div>
+      <div class="traffic-row">
+        <div class="traffic-label-row">
+          <span class="traffic-name" contenteditable="true" spellcheck="false">Search</span>
+          <span class="bar-pct" data-bar="tfSearch" contenteditable="true" spellcheck="false">3.0%</span>
+        </div>
+        <div class="bar-track"><div class="bar-fill-blue" id="tfSearch" style="width:3%"></div></div>
+      </div>
+      <div class="traffic-row">
+        <div class="traffic-label-row">
+          <span class="traffic-name" contenteditable="true" spellcheck="false">Other</span>
+          <span class="bar-pct" data-bar="tfOther" contenteditable="true" spellcheck="false">3.0%</span>
+        </div>
+        <div class="bar-track"><div class="bar-fill-blue" id="tfOther" style="width:3%"></div></div>
+      </div>
+      <div class="traffic-row">
+        <div class="traffic-label-row">
+          <span class="traffic-name" contenteditable="true" spellcheck="false">Personal profile</span>
+          <span class="bar-pct" data-bar="tfProfile" contenteditable="true" spellcheck="false">2.0%</span>
+        </div>
+        <div class="bar-track"><div class="bar-fill-blue" id="tfProfile" style="width:2%"></div></div>
+      </div>
+      <div class="traffic-row">
+        <div class="traffic-label-row">
+          <span class="traffic-name" contenteditable="true" spellcheck="false">Following</span>
+          <span class="bar-pct" data-bar="tfFollowing" contenteditable="true" spellcheck="false">0.0%</span>
+        </div>
+        <div class="bar-track"><div class="bar-fill-blue" id="tfFollowing" style="width:0%"></div></div>
+      </div>
+      <div class="traffic-row">
+        <div class="traffic-label-row">
+          <span class="traffic-name" contenteditable="true" spellcheck="false">Direct messages</span>
+          <span class="bar-pct" data-bar="tfDM" contenteditable="true" spellcheck="false">0.0%</span>
+        </div>
+        <div class="bar-track"><div class="bar-fill-blue" id="tfDM" style="width:0%"></div></div>
+      </div>
+      <div class="traffic-row">
+        <div class="traffic-label-row">
+          <span class="traffic-name" contenteditable="true" spellcheck="false">Sound</span>
+          <span class="bar-pct" data-bar="tfSound" contenteditable="true" spellcheck="false">0.0%</span>
+        </div>
+        <div class="bar-track"><div class="bar-fill-blue" id="tfSound" style="width:0%"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Search Queries -->
+  <div class="card">
+    <div class="card-title">Search queries <span class="info-icon">i</span></div>
+    <div id="searchQueryBars">
+      <div class="search-row">
+        <div class="traffic-label-row">
+          <span class="traffic-name" contenteditable="true" spellcheck="false">adnandedic</span>
+          <span class="bar-pct" data-bar="sq1" contenteditable="true" spellcheck="false">33.3%</span>
+        </div>
+        <div class="bar-track"><div class="bar-fill-blue" id="sq1" style="width:33.3%"></div></div>
+      </div>
+      <div class="search-row">
+        <div class="traffic-label-row">
+          <span class="traffic-name" contenteditable="true" spellcheck="false">adnan dedic</span>
+          <span class="bar-pct" data-bar="sq2" contenteditable="true" spellcheck="false">22.2%</span>
+        </div>
+        <div class="bar-track"><div class="bar-fill-blue" id="sq2" style="width:22.2%"></div></div>
+      </div>
+      <div class="search-row">
+        <div class="traffic-label-row">
+          <span class="traffic-name" contenteditable="true" spellcheck="false">10 million dollar mansion</span>
+          <span class="bar-pct" data-bar="sq3" contenteditable="true" spellcheck="false">22.2%</span>
+        </div>
+        <div class="bar-track"><div class="bar-fill-blue" id="sq3" style="width:22.2%"></div></div>
+      </div>
+      <div class="search-row">
+        <div class="traffic-label-row">
+          <span class="traffic-name" contenteditable="true" spellcheck="false">Adnan dedic</span>
+          <span class="bar-pct" data-bar="sq4" contenteditable="true" spellcheck="false">11.1%</span>
+        </div>
+        <div class="bar-track"><div class="bar-fill-blue" id="sq4" style="width:11.1%"></div></div>
+      </div>
+      <div class="search-row">
+        <div class="traffic-label-row">
+          <span class="traffic-name" contenteditable="true" spellcheck="false">adnan dedic clips</span>
+          <span class="bar-pct" data-bar="sq5" contenteditable="true" spellcheck="false">11.1%</span>
+        </div>
+        <div class="bar-track"><div class="bar-fill-blue" id="sq5" style="width:11.1%"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Want more traffic -->
+  <div class="promo-card">
+    <div>
+      <div class="promo-card-title">Want more traffic?</div>
+      <div class="promo-card-sub">Use Promote to grow your audience.</div>
+    </div>
+    <span style="color:#aaa;font-size:20px;">›</span>
+  </div>
+
+</div><!-- end overview tab -->
+
+<!-- ════════════════ VIEWERS TAB ════════════════ -->
+<div class="tab-panel" id="tab-viewers">
+
+  <!-- Total viewers -->
+  <div class="card">
+    <div class="card-title">Total viewers <span class="info-icon">i</span></div>
+    <div class="big-number" contenteditable="true" spellcheck="false">390</div>
+    <div class="delta">
+      <div class="arrow-up">↑</div>
+      <span class="plus" contenteditable="true" spellcheck="false">+390</span>
+      <span style="color:#777;">(vs 1d ago)</span>
+    </div>
+  </div>
+
+  <!-- Viewer types -->
+  <div class="card">
+    <div class="card-title">Viewer types <span class="info-icon">i</span></div>
+    <div class="bar-section" id="viewerBars">
+      <div class="bar-row">
+        <div class="bar-labels">
+          <span class="pct-editable" data-bar="newViewers" contenteditable="true" spellcheck="false">96%</span>
+          <span class="pct-editable" data-bar="retViewers" contenteditable="true" spellcheck="false">4%</span>
+        </div>
+        <div class="bar-track"><div class="bar-fill-blue" id="newViewers" style="width:96%"></div></div>
+        <div class="bar-sub"><span>New viewers</span><span>Returning viewers</span></div>
+      </div>
+      <div class="bar-row" style="margin-bottom:0">
+        <div class="bar-labels">
+          <span class="pct-editable" data-bar="nonFollowers" contenteditable="true" spellcheck="false">100%</span>
+          <span class="pct-editable" data-bar="followers" contenteditable="true" spellcheck="false">0%</span>
+        </div>
+        <div class="bar-track"><div class="bar-fill-blue" id="nonFollowers" style="width:100%"></div></div>
+        <div class="bar-sub"><span>Non-followers</span><span>Followers</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Gender -->
+  <div class="card">
+    <div class="card-title">Gender</div>
+    <div class="donut-wrap">
+      <svg class="donut-svg" id="genderDonut" viewBox="0 0 200 105" xmlns="http://www.w3.org/2000/svg">
+        <path d="M 20 100 A 80 80 0 0 1 180 100" fill="none" stroke="#d4eafc" stroke-width="30" stroke-linecap="round"/>
+        <path d="M 20 100 A 80 80 0 0 1 180 100" fill="none" stroke="#a8d0f7" stroke-width="30" stroke-linecap="round"
+              id="donutFemale" stroke-dasharray="0 280.9" pathLength="280.9"/>
+        <path d="M 20 100 A 80 80 0 0 1 180 100" fill="none" stroke="#1a7ef7" stroke-width="30" stroke-linecap="round"
+              id="donutMale" stroke-dasharray="216.3 280.9" pathLength="280.9"/>
+      </svg>
+    </div>
+    <div class="gender-list">
+      <div class="gender-row">
+        <div class="gender-left"><div class="dot dot-dark"></div><span>Male</span></div>
+        <span class="gender-pct" id="malePct" contenteditable="true" spellcheck="false">77%</span>
+      </div>
+      <div class="gender-row">
+        <div class="gender-left"><div class="dot dot-light"></div><span>Female</span></div>
+        <span class="gender-pct" id="femalePct" contenteditable="true" spellcheck="false">23%</span>
+      </div>
+      <div class="gender-row" style="border-bottom:none;">
+        <div class="gender-left"><div class="dot dot-lighter"></div><span>Other</span></div>
+        <span class="gender-pct">0% <span class="chevron">›</span></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Age -->
+  <div class="card">
+    <div class="card-title">Age</div>
+    <div id="ageBars">
+      <div class="age-row">
+        <div class="age-label-row"><span>18 - 24</span><span class="bar-pct" data-bar="age1824" contenteditable="true" spellcheck="false">42%</span></div>
+        <div class="bar-track"><div class="bar-fill-blue" id="age1824" style="width:42%"></div></div>
+      </div>
+      <div class="age-row">
+        <div class="age-label-row"><span>25 - 34</span><span class="bar-pct" data-bar="age2534" contenteditable="true" spellcheck="false">53%</span></div>
+        <div class="bar-track"><div class="bar-fill-blue" id="age2534" style="width:53%"></div></div>
+      </div>
+      <div class="age-row">
+        <div class="age-label-row"><span>35 - 44</span><span class="bar-pct" data-bar="age3544" contenteditable="true" spellcheck="false">5%</span></div>
+        <div class="bar-track"><div class="bar-fill-blue" id="age3544" style="width:5%"></div></div>
+      </div>
+      <div class="age-row">
+        <div class="age-label-row"><span>45 - 54</span><span class="bar-pct" data-bar="age4554" contenteditable="true" spellcheck="false">0%</span></div>
+        <div class="bar-track"><div class="bar-fill-blue" id="age4554" style="width:0%"></div></div>
+      </div>
+      <div class="age-row" style="margin-bottom:0">
+        <div class="age-label-row"><span>55+</span><span class="bar-pct" data-bar="age55plus" contenteditable="true" spellcheck="false">0%</span></div>
+        <div class="bar-track"><div class="bar-fill-blue" id="age55plus" style="width:0%"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Locations -->
+  <div class="card">
+    <div class="card-title">Locations <span class="info-icon">i</span></div>
+    <div id="locationBars">
+      <div class="loc-row">
+        <div class="loc-label-row">
+          <span class="loc-name" contenteditable="true" spellcheck="false">United States</span>
+          <span class="bar-pct" data-bar="locUS" contenteditable="true" spellcheck="false">95.3%</span>
+        </div>
+        <div class="bar-track"><div class="bar-fill-blue" id="locUS" style="width:95.3%"></div></div>
+      </div>
+      <div class="loc-row">
+        <div class="loc-label-row">
+          <span class="loc-name" contenteditable="true" spellcheck="false">Philippines</span>
+          <span class="bar-pct" data-bar="locPH" contenteditable="true" spellcheck="false">1.1%</span>
+        </div>
+        <div class="bar-track"><div class="bar-fill-blue" id="locPH" style="width:1.1%"></div></div>
+      </div>
+      <div class="loc-row">
+        <div class="loc-label-row">
+          <span class="loc-name" contenteditable="true" spellcheck="false">United Kingdom</span>
+          <span class="bar-pct" data-bar="locUK" contenteditable="true" spellcheck="false">0.7%</span>
+        </div>
+        <div class="bar-track"><div class="bar-fill-blue" id="locUK" style="width:0.7%"></div></div>
+      </div>
+      <div class="loc-row">
+        <div class="loc-label-row">
+          <span class="loc-name" contenteditable="true" spellcheck="false">United Arab Emirates</span>
+          <span class="bar-pct" data-bar="locUAE" contenteditable="true" spellcheck="false">0.4%</span>
+        </div>
+        <div class="bar-track"><div class="bar-fill-blue" id="locUAE" style="width:0.4%"></div></div>
+      </div>
+      <div class="loc-row">
+        <div class="loc-label-row">
+          <span class="loc-name" contenteditable="true" spellcheck="false">Canada</span>
+          <span class="bar-pct" data-bar="locCA" contenteditable="true" spellcheck="false">0.4%</span>
+        </div>
+        <div class="bar-track"><div class="bar-fill-blue" id="locCA" style="width:0.4%"></div></div>
+      </div>
+      <div class="loc-row">
+        <div class="loc-label-row">
+          <span class="loc-name" contenteditable="true" spellcheck="false">Indonesia</span>
+          <span class="bar-pct" data-bar="locID" contenteditable="true" spellcheck="false">0.4%</span>
+        </div>
+        <div class="bar-track"><div class="bar-fill-blue" id="locID" style="width:0.4%"></div></div>
+      </div>
+      <div class="loc-row">
+        <div class="loc-label-row">
+          <span class="loc-name" contenteditable="true" spellcheck="false">Chile</span>
+          <span class="bar-pct" data-bar="locCL" contenteditable="true" spellcheck="false">0.2%</span>
+        </div>
+        <div class="bar-track"><div class="bar-fill-blue" id="locCL" style="width:0.2%"></div></div>
+      </div>
+      <div class="loc-row">
+        <div class="loc-label-row">
+          <span class="loc-name" contenteditable="true" spellcheck="false">Lesotho</span>
+          <span class="bar-pct" data-bar="locLS" contenteditable="true" spellcheck="false">0.2%</span>
+        </div>
+        <div class="bar-track"><div class="bar-fill-blue" id="locLS" style="width:0.2%"></div></div>
+      </div>
+      <div class="loc-row">
+        <div class="loc-label-row">
+          <span class="loc-name" contenteditable="true" spellcheck="false">Myanmar (Burma)</span>
+          <span class="bar-pct" data-bar="locMM" contenteditable="true" spellcheck="false">0.2%</span>
+        </div>
+        <div class="bar-track"><div class="bar-fill-blue" id="locMM" style="width:0.2%"></div></div>
+      </div>
+      <div class="loc-row">
+        <div class="loc-label-row">
+          <span class="loc-name" contenteditable="true" spellcheck="false">Mexico</span>
+          <span class="bar-pct" data-bar="locMX" contenteditable="true" spellcheck="false">0.2%</span>
+        </div>
+        <div class="bar-track"><div class="bar-fill-blue" id="locMX" style="width:0.2%"></div></div>
+      </div>
+      <div class="loc-row">
+        <div class="loc-label-row">
+          <span class="loc-name" contenteditable="true" spellcheck="false">Other</span>
+          <span class="bar-pct" data-bar="locOther" contenteditable="true" spellcheck="false">0.9%</span>
+        </div>
+        <div class="bar-track"><div class="bar-fill-blue" id="locOther" style="width:0.9%"></div></div>
+      </div>
+    </div>
+    
+  </div>
+
+</div><!-- end viewers tab -->
+
+<!-- ════════════════ ENGAGEMENT TAB ════════════════ -->
+<div class="tab-panel" id="tab-engagement">
+
+  <!-- Top words -->
+  <div class="card">
+    <div class="card-title">Top words used in comments <span class="info-icon">i</span></div>
+    <div style="font-size:13px;color:#777;line-height:1.5;">Top word insights are not ready yet. Please check back later.</div>
+  </div>
+
+  <!-- Likes -->
+  <div class="card">
+    <div class="card-title">Likes <span class="info-icon">i</span></div>
+    <div class="engagement-meta">
+      Most viewers liked this video at <span contenteditable="true" spellcheck="false">0:00</span>. Check out the moment where most viewers liked your video.
+    </div>
+    <!-- Shared Video Preview -->
+    <div class="video-preview-wrap" onclick="document.getElementById('thumb-file-input').click()">
+      <div id="engagementThumbDisplay2">
+        <div class="video-preview-placeholder" id="engPreviewPlaceholder2">Tap to set thumbnail</div>
+      </div>
+      <div class="video-overlay-text">
+        <p id="engTextMirror" style="color:#fff;font-size:14px;font-weight:600;text-shadow:0 1px 4px rgba(0,0,0,0.6);line-height:1.5;"></p>
+      </div>
+      <div class="video-play-btn">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="#111"><polygon points="5,3 19,12 5,21"/></svg>
+      </div>
+      <div class="video-change-btn" onclick="event.stopPropagation();document.getElementById('thumb-file-input').click()"></div>
+    </div>
+    <!-- Likes graph -->
+    <div class="graph-edit-hint"></div>
+    <svg class="graph-svg" viewBox="0 0 300 80" width="100%" style="display:block;margin-top:8px;">
+      <defs>
+        <linearGradient id="likesGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#1a7ef7" stop-opacity="0.3"/>
+          <stop offset="100%" stop-color="#1a7ef7" stop-opacity="0"/>
+        </linearGradient>
+      </defs>
+      <line x1="0" y1="15" x2="270" y2="15" stroke="#eee" stroke-width="1" stroke-dasharray="3,3"/>
+      <line x1="0" y1="35" x2="270" y2="35" stroke="#eee" stroke-width="1" stroke-dasharray="3,3"/>
+      <line x1="0" y1="55" x2="270" y2="55" stroke="#eee" stroke-width="1" stroke-dasharray="3,3"/>
+      <path id="likesArea" fill="url(#likesGrad)"/>
+      <path id="likesLine" fill="none" stroke="#1a7ef7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      <!-- Draggable points (invisible, large hit area) -->
+      <circle class="chart-point" id="lp0" cx="8"   cy="8"  r="10" fill="transparent" stroke="none" data-chart="likes" data-idx="0"/>
+      <circle class="chart-point" id="lp1" cx="60"  cy="48" r="10" fill="transparent" stroke="none" data-chart="likes" data-idx="1"/>
+      <circle class="chart-point" id="lp2" cx="110" cy="52" r="10" fill="transparent" stroke="none" data-chart="likes" data-idx="2"/>
+      <circle class="chart-point" id="lp3" cx="160" cy="54" r="10" fill="transparent" stroke="none" data-chart="likes" data-idx="3"/>
+      <circle class="chart-point" id="lp4" cx="220" cy="57" r="10" fill="transparent" stroke="none" data-chart="likes" data-idx="4"/>
+      <circle class="chart-point" id="lp5" cx="270" cy="59" r="10" fill="transparent" stroke="none" data-chart="likes" data-idx="5"/>
+      <!-- Single visible dot -->
+      <circle id="lp0_dot" cx="8" cy="8" r="3" fill="#fff" stroke="#1a7ef7" stroke-width="2" pointer-events="none"/>
+      <text x="275" y="18" font-size="8" fill="#aaa">60%</text>
+      <text x="275" y="38" font-size="8" fill="#aaa">40%</text>
+      <text x="275" y="58" font-size="8" fill="#aaa">20%</text>
+    </svg>
+    <div style="display:flex;justify-content:space-between;font-size:11px;color:#aaa;padding:0 8px;">
+      <span contenteditable="true" spellcheck="false">00:00 (56%)</span>
+      <span contenteditable="true" spellcheck="false">00:29</span>
+    </div>
+  </div>
+
+</div><!-- end engagement tab -->
+
+</div><!-- end content -->
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ── SHARED THUMBNAIL STATE ─────────────────────────
+let sharedThumbURL = null;
+
+const fileInput = document.getElementById('thumb-file-input');
+fileInput.addEventListener('change', function() {
+  const file = this.files[0];
+  if (!file) return;
+  sharedThumbURL = URL.createObjectURL(file);
+  updateAllThumbs();
+  showToast('Thumbnail updated!');
+});
+
+function updateAllThumbs() {
+  if (!sharedThumbURL) return;
+  // Main thumb
+  const tc = document.getElementById('thumbContent');
+  if (tc) {
+    tc.outerHTML = `<img id="thumbContent" class="thumb-img" src="${sharedThumbURL}" alt="Thumbnail">`;
+  }
+  // Overview retention preview
+  updateEngPreview('engagementThumbDisplay', 'engPreviewPlaceholder');
+  // Engagement likes preview
+  updateEngPreview('engagementThumbDisplay2', 'engPreviewPlaceholder2');
+}
+
+function updateEngPreview(containerId, placeholderId) {
+  const container = document.getElementById(containerId);
+  if (!container) return;
+  // Replace content
+  container.innerHTML = `<img class="video-preview-thumb" src="${sharedThumbURL}" alt="Preview">`;
+}
+
+// ── TABS ──────────────────────────────────────────
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    tab.classList.add('active');
+    const target = tab.dataset.tab;
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    const panel = document.getElementById('tab-' + target);
+    if (panel) panel.classList.add('active');
+  });
+});
+
+// ── TOAST ──────────────────────────────────────────
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+// ── PARSE PCT ──────────────────────────────────────
+function parsePct(str) {
+  return Math.min(100, Math.max(0, parseFloat(str.replace('%','').trim()) || 0));
+}
+
+// ── ATTACH BAR PCT LISTENERS ───────────────────────
+function attachBarListeners() {
+  document.querySelectorAll('.bar-pct[data-bar]').forEach(el => {
+    el.addEventListener('input', () => {
+      const bar = document.getElementById(el.dataset.bar);
+      if (bar) bar.style.width = parsePct(el.textContent) + '%';
+    });
+    el.addEventListener('blur', () => {
+      let v = parsePct(el.textContent);
+      el.textContent = v + '%';
+      const bar = document.getElementById(el.dataset.bar);
+      if (bar) bar.style.width = v + '%';
+      showToast('Updated!');
+    });
+    el.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); el.blur(); } });
+  });
+
+  document.querySelectorAll('.pct-editable[data-bar]').forEach(el => {
+    el.addEventListener('input', () => {
+      const bar = document.getElementById(el.dataset.bar);
+      if (bar) bar.style.width = parsePct(el.textContent) + '%';
+    });
+    el.addEventListener('blur', () => {
+      let v = parsePct(el.textContent);
+      el.textContent = v + '%';
+      const bar = document.getElementById(el.dataset.bar);
+      if (bar) bar.style.width = v + '%';
+      showToast('Updated!');
+    });
+    el.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); el.blur(); } });
+  });
+}
+
+// ── GENDER DONUT ──────────────────────────────────
+function updateDonut() {
+  const male = parsePct(document.getElementById('malePct').textContent);
+  const female = parsePct(document.getElementById('femalePct').textContent);
+  const arc = 280.9;
+  document.getElementById('donutMale').setAttribute('stroke-dasharray', `${(male/100)*arc} ${arc}`);
+  const femDash = (female/100)*arc;
+  document.getElementById('donutFemale').setAttribute('stroke-dasharray', `${femDash} ${arc}`);
+  document.getElementById('donutFemale').style.strokeDashoffset = `-${(male/100)*arc}`;
+}
+
+['malePct','femalePct'].forEach(id => {
+  const el = document.getElementById(id);
+  el.addEventListener('input', updateDonut);
+  el.addEventListener('blur', () => {
+    let v = parsePct(el.textContent);
+    el.textContent = v + '%';
+    updateDonut();
+    showToast('Updated!');
+  });
+  el.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); el.blur(); } });
+});
+
+// ── STAT/BIG NUMS ─────────────────────────────────
+document.querySelectorAll('.stat-num, .big-number, .plus, .metric-value, .metric-sub').forEach(el => {
+  el.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); el.blur(); } });
+  el.addEventListener('blur', () => showToast('Updated!'));
+});
+
+// ── ADD LOCATION ──────────────────────────────────
+let locCounter = 20;
+function addLocation() {
+  locCounter++;
+  const id = 'locNew' + locCounter;
+  const locBars = document.getElementById('locationBars');
+  const div = document.createElement('div');
+  div.className = 'loc-row';
+  div.innerHTML = `
+    <div class="loc-label-row">
+      <span class="loc-name" contenteditable="true" spellcheck="false">New Country</span>
+      <span class="bar-pct" data-bar="${id}" contenteditable="true" spellcheck="false">0%</span>
+    </div>
+    <div class="bar-track"><div class="bar-fill-blue" id="${id}" style="width:0%"></div></div>
+  `;
+  locBars.appendChild(div);
+  // Attach listeners to new elements
+  div.querySelectorAll('.bar-pct[data-bar]').forEach(el => {
+    el.addEventListener('input', () => {
+      const bar = document.getElementById(el.dataset.bar);
+      if (bar) bar.style.width = parsePct(el.textContent) + '%';
+    });
+    el.addEventListener('blur', () => {
+      let v = parsePct(el.textContent);
+      el.textContent = v + '%';
+      const bar = document.getElementById(el.dataset.bar);
+      if (bar) bar.style.width = v + '%';
+      showToast('Updated!');
+    });
+    el.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); el.blur(); } });
+  });
+  showToast('Country added! Tap name to edit.');
+  // Focus the name
+  setTimeout(() => div.querySelector('.loc-name').focus(), 100);
+}
+
+function removeLastLocation() {
+  const locBars = document.getElementById('locationBars');
+  const rows = locBars.querySelectorAll('.loc-row');
+  if (rows.length > 1) {
+    rows[rows.length - 1].remove();
+    showToast('Country removed.');
+  } else {
+    showToast('At least one country required.');
+  }
+}
+
+// ── INIT ──────────────────────────────────────────
+attachBarListeners();
+updateDonut();
+
+// ── DRAGGABLE CHARTS ───────────────────────────────
+
+// Chart configs: id prefix, point ids, SVG viewBox height, bottom floor Y
+const charts = {
+  views: {
+    points: ['vp0','vp1','vp2','vp3','vp4','vp5'],
+    lineId: 'viewsLine',
+    areaId: 'viewsArea',
+    svgId: 'viewsChartSvg',
+    viewH: 100,
+    floorY: 100,
+    minY: 5,
+    buildPath: (pts) => pts.map((p,i) => (i===0?'M':'L')+p.x+','+p.y).join(' '),
+    buildArea: (pts) => pts.map((p,i) => (i===0?'M':'L')+p.x+','+p.y).join(' ') + ' L'+pts[pts.length-1].x+',100 L'+pts[0].x+',100 Z',
+  },
+  ret: {
+    points: ['rp0','rp1','rp2','rp3','rp4'],
+    lineId: 'retLine',
+    areaId: 'retArea',
+    svgId: null, // no id; use parent SVG via element
+    viewH: 70,
+    floorY: 70,
+    minY: 5,
+    buildPath: (pts) => pts.map((p,i) => (i===0?'M':'L')+p.x+','+p.y).join(' '),
+    buildArea: (pts) => pts.map((p,i) => (i===0?'M':'L')+p.x+','+p.y).join(' ') + ' L'+pts[pts.length-1].x+',70 L'+pts[0].x+',70 Z',
+  },
+  likes: {
+    points: ['lp0','lp1','lp2','lp3','lp4','lp5'],
+    lineId: 'likesLine',
+    areaId: 'likesArea',
+    svgId: null,
+    viewH: 80,
+    floorY: 66,
+    minY: 4,
+    buildPath: (pts) => pts.map((p,i) => (i===0?'M':'L')+p.x+','+p.y).join(' '),
+    buildArea: (pts) => pts.map((p,i) => (i===0?'M':'L')+p.x+','+p.y).join(' ') + ' L'+pts[pts.length-1].x+',66 L'+pts[0].x+',66 Z',
+  },
+};
+
+function getSvgPoint(svgEl, clientX, clientY) {
+  const pt = svgEl.createSVGPoint();
+  pt.x = clientX; pt.y = clientY;
+  return pt.matrixTransform(svgEl.getScreenCTM().inverse());
+}
+
+function getChartPoints(cfg) {
+  return cfg.points.map(id => {
+    const el = document.getElementById(id);
+    return { x: parseFloat(el.getAttribute('cx')), y: parseFloat(el.getAttribute('cy')), el };
+  });
+}
+
+function redrawChart(cfg) {
+  const pts = getChartPoints(cfg);
+  document.getElementById(cfg.lineId).setAttribute('d', cfg.buildPath(pts));
+  document.getElementById(cfg.areaId).setAttribute('d', cfg.buildArea(pts));
+  // Move the single visible dot to follow the first point
+  const dotId = cfg.points[0].replace('p0', 'p0_dot');
+  const dot = document.getElementById(dotId);
+  if (dot) { dot.setAttribute('cx', pts[0].x); dot.setAttribute('cy', pts[0].y); }
+}
+
+function initChart(chartKey) {
+  const cfg = charts[chartKey];
+  // Initial draw
+  redrawChart(cfg);
+
+  cfg.points.forEach((id, idx) => {
+    const el = document.getElementById(id);
+    const svg = el.closest('svg');
+    let dragging = false;
+    let fixedX = parseFloat(el.getAttribute('cx'));
+
+    function onStart(e) {
+      dragging = true;
+      e.preventDefault();
+      
+    }
+    function onMove(e) {
+      if (!dragging) return;
+      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+      const pt = getSvgPoint(svg, e.touches ? e.touches[0].clientX : e.clientX, clientY);
+      const newY = Math.max(cfg.minY, Math.min(cfg.floorY - 2, pt.y));
+      el.setAttribute('cy', newY.toFixed(1));
+      redrawChart(cfg);
+    }
+    function onEnd() {
+      if (!dragging) return;
+      dragging = false;
+      
+      showToast('Graph updated!');
+    }
+
+    el.addEventListener('mousedown', onStart);
+    el.addEventListener('touchstart', onStart, { passive: false });
+    window.addEventListener('mousemove', onMove);
+    window.addEventListener('touchmove', onMove, { passive: false });
+    window.addEventListener('mouseup', onEnd);
+    window.addEventListener('touchend', onEnd);
+  });
+}
+
+initChart('views');
+initChart('ret');
+initChart('likes');
+</script>
+</body>
+</html>
